@@ -1,3 +1,5 @@
+import { defaultHomeImages, useHomeImages } from "../HomeImagesContext";
+
 const projects = [
   {
     img: "img/كفالة.png",
@@ -94,6 +96,7 @@ const projects = [
   ];
   
   const ProjectsSection = () => {
+    const { projects: projectImages } = useHomeImages();
     return (
       <div className="min-h-screen bg-gray-100 py-12 px-4" dir="rtl">
         <div className="max-w-7xl mx-auto">
@@ -111,9 +114,13 @@ const projects = [
                   <img 
                   loading="lazy"
                   
-                    src={project.img} 
+                    src={projectImages[index] || project.img}
                     alt={project.title}
                     className={`w-full h-full  ${index == 7 ? "object-cover":""} `}
+                    onError={(event) => {
+                      event.currentTarget.onerror = null;
+                      event.currentTarget.src = defaultHomeImages.projects[index];
+                    }}
                   />
                   
                   {/* Logo in top right corner */}

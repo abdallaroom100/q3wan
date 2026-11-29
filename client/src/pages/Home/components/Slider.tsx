@@ -2,8 +2,10 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import { Pagination, Autoplay } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/pagination';
+import { defaultHomeImages, useHomeImages } from '../HomeImagesContext';
 
 const Slider = () => {
+  const { slider } = useHomeImages();
   return (
     <Swiper
       modules={[Pagination, Autoplay]}
@@ -16,16 +18,19 @@ const Slider = () => {
       }}
       loop={true}
     >
-      <SwiperSlide>
-        <img   className='!object-fill'  src="img/1.jpg" alt="صورة 1" />
-        {/* <img loading='lazy'  className='!object-fill' src="img/بنر.gif" alt="صورة 1" /> */}
-      </SwiperSlide>
-      <SwiperSlide>
-        <img   className='!object-fill'   src="img/2.jpg" alt="صورة 3" />
-      </SwiperSlide>
-      <SwiperSlide>
-        <img  className='!object-fill'   src="img/3.jpg" alt="صورة 2" />
-      </SwiperSlide>
+      {slider.map((image, index) => (
+        <SwiperSlide key={`${image}-${index}`}>
+          <img
+            className="!object-fill"
+            src={image}
+            alt={`صورة السلايدر ${index + 1}`}
+            onError={(event) => {
+              event.currentTarget.onerror = null;
+              event.currentTarget.src = defaultHomeImages.slider[index];
+            }}
+          />
+        </SwiperSlide>
+      ))}
     </Swiper>
   );
 };

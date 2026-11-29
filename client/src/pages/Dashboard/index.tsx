@@ -11,6 +11,7 @@ import AcceptedRecords from "./components/AcceptedRecords";
 import ProcessFlow from "./components/ProcessFlow";
 import { usePersistentState } from "../../hooks/usePersistentState";
 import DeletedList from "./components/DeletedList";
+import HomeImagesManager from "./components/HomeImagesManager";
 
 const Dashboard = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -63,6 +64,8 @@ const Dashboard = () => {
           setActiveTab("beneficiaries");
           return <BeneficiariesList />;
         }
+      case "homeImages":
+        return <HomeImagesManager />;
       default:
         return <BeneficiariesList />;
     }
@@ -197,17 +200,29 @@ const Dashboard = () => {
 
           {/* Only show this button if admin.rule === 'manager' */}
           {admin && admin.rule === "manager" && (
-            <button
-              className={`w-full p-3  md:px-4 md:py-3 rounded-xl text-lg font-semibold text-right transition-all duration-300 transform hover:scale-105 ${
-                activeTab === "editReports"
-                  ? "bg-gradient-to-r from-purple-500 to-purple-600 text-white shadow-lg shadow-purple-500/30"
-                  : "text-slate-300 hover:text-white hover:bg-slate-700/50 hover:shadow-md"
-              }`}
-              onClick={() => handleTabClick("editReports")}
-            >
-              تعديل التقارير
-            </button>
+            <>
+              <button
+                className={`w-full p-3 md:px-4 md:py-3 rounded-xl text-lg font-semibold text-right transition-all duration-300 transform hover:scale-105 ${
+                  activeTab === "editReports"
+                    ? "bg-gradient-to-r from-purple-500 to-purple-600 text-white shadow-lg shadow-purple-500/30"
+                    : "text-slate-300 hover:text-white hover:bg-slate-700/50 hover:shadow-md"
+                }`}
+                onClick={() => handleTabClick("editReports")}
+              >
+                تعديل التقارير
+              </button>
+            </>
           )}
+          <button
+            className={`w-full p-3 md:px-4 md:py-3 rounded-xl text-lg font-semibold text-right transition-all duration-300 transform hover:scale-105 ${
+              activeTab === "homeImages"
+                ? "bg-[#3A3D6C] text-white shadow-lg shadow-black/20 border-r-4 border-[#8DC26F]"
+                : "text-slate-300 hover:text-white hover:bg-slate-700/50 hover:shadow-md"
+            }`}
+            onClick={() => handleTabClick("homeImages")}
+          >
+            صور الصفحة الرئيسية
+          </button>
           {/* قائمة المحذوفين */}
           {admin && admin.rule === "reviewer" && (
             <button
@@ -284,7 +299,7 @@ const Dashboard = () => {
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto h-screen">
         <div className="p-4 md:p-6 lg:p-8 pt-20 lg:pt-8">
-          <div className="max-w-6xl mx-auto">
+          <div className={`${activeTab === "homeImages" ? "max-w-7xl" : "max-w-6xl"} mx-auto`}>
             {renderContent()}
           </div>
         </div>

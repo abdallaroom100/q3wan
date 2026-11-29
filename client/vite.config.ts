@@ -32,7 +32,9 @@ export default defineConfig({
       '/user': 'http://localhost:4000',
       // لو عندك مسارات تانية أضفها هنا
       // '/api': 'http://localhost:5000'
-      '/admin': 'http://localhost:4000'
+      '/admin': 'http://localhost:4000',
+      '/home-content': 'http://localhost:4000',
+      '/uploads': 'http://localhost:4000'
     }
   }
 })

@@ -8,6 +8,7 @@ import path from "path";
 import complaintsRouter from "./routers/complaint.router.js";
 import userRouter from "./routers/user.router.js";
 import adminRouter from "./routers/admin.router.js";
+import homeImagesRouter from "./routers/homeImages.router.js";
 
 
 
@@ -53,6 +54,7 @@ if (process.env.DEV_MODE == "true") {
 app.use("/user", userRouter);
 app.use("/admin", adminRouter);
 app.use("/complaint", complaintsRouter);
+app.use("/home-content", homeImagesRouter);
 app.use(express.static(path.join(__dirname, "../client/dist")));
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "../client/dist/index.html"));

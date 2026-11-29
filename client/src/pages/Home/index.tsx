@@ -8,6 +8,7 @@ import Footer from "../../components/Footer";
 
 import SocialMediaIcons from "../../common/SocialIcom";
 import { Helmet } from "react-helmet";
+import { HomeImagesProvider } from "./HomeImagesContext";
 
 const Home = () => {
   return (
@@ -53,6 +54,7 @@ const Home = () => {
   </script>
 </Helmet>
 
+      <HomeImagesProvider>
       <div>
         <img
           src="/img/logo.webp"
@@ -93,6 +95,7 @@ const Home = () => {
         <StrategicPartners />
         <Footer />
       </div>
+      </HomeImagesProvider>
     </>
   );
 };

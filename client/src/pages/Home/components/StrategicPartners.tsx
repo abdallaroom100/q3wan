@@ -1,5 +1,6 @@
 import React from 'react';
 import styled, { keyframes } from 'styled-components';
+import { defaultHomeImages, useHomeImages } from '../HomeImagesContext';
 
 const fadeIn = keyframes`
   from {
@@ -285,6 +286,7 @@ const allPartners = [
 ];
 
 const StrategicPartners: React.FC = () => {
+  const { partners: partnerImages } = useHomeImages();
   return (
    <div  className='items-center ' style={{direction:'rtl'}}>
     <PartnersSection>
@@ -298,8 +300,12 @@ const StrategicPartners: React.FC = () => {
                   <PartnerLogo
                   className='md:!w-[250px] !w-[156px] !h-[130px] md:!h-[220px] !rounded-none object-contain '
                   loading='lazy'
-                    src={partner.logo}
+                    src={partnerImages[idx] || partner.logo}
                     alt={partner.name}
+                    onError={(event) => {
+                      event.currentTarget.onerror = null;
+                      event.currentTarget.src = defaultHomeImages.partners[idx];
+                    }}
                   />
                 </PartnerLogoWrapper>
               </PartnerCard>
