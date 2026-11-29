@@ -1,4 +1,4 @@
-import { defaultHomeImages, useHomeImages } from "../HomeImagesContext";
+import { defaultHomeImages, useHomeImages, useHomeTextContent } from "../HomeImagesContext";
 
 const projects = [
   {
@@ -97,6 +97,11 @@ const projects = [
   
   const ProjectsSection = () => {
     const { projects: projectImages } = useHomeImages();
+    const { projects: projectContent } = useHomeTextContent();
+    const displayedProjects = projects.map((project, index) => ({
+      ...project,
+      ...projectContent[index],
+    }));
     return (
       <div className="min-h-screen bg-gray-100 py-12 px-4" dir="rtl">
         <div className="max-w-7xl mx-auto">
@@ -107,7 +112,7 @@ const projects = [
           
           {/* Grid responsive: 1 column on mobile, 2 on tablet, 3 on desktop */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {projects.map((project, index) => (
+            {displayedProjects.map((project, index) => (
               <div key={index} className="bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
                 {/* Top section with image and gradient overlay */}
                 <div className={` h-64 relative overflow-hidden rounded-t-2xl`}>

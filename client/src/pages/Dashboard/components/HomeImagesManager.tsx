@@ -1,11 +1,14 @@
 import axios from "axios";
-import { CheckCircle2, ImageIcon, Loader2, UploadCloud } from "lucide-react";
+import { CheckCircle2, ImageIcon, Loader2, Save, UploadCloud } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import {
   defaultHomeImages,
+  defaultHomeContent,
   type HomeImages,
   type HomeImageSection,
+  type HomeTextContent,
+  type ProjectContent,
 } from "../../Home/HomeImagesContext";
 
 const sections: Array<{
@@ -67,10 +70,12 @@ const getImageStyle = (section: HomeImageSection, index: number) => {
 
 const HomeImagesManager = () => {
   const [images, setImages] = useState<HomeImages>(defaultHomeImages);
+  const [content, setContent] = useState<HomeTextContent>(defaultHomeContent);
   const [files, setFiles] = useState<Record<string, File>>({});
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+  const [savingTextKey, setSavingTextKey] = useState<string | null>(null);
   const previewsRef = useRef<Record<string, string>>({});
 
   const adminToken = useMemo(() => {
@@ -85,6 +90,7 @@ const HomeImagesManager = () => {
     axios.get("/home-content/images")
       .then((response) => {
         if (response.data?.images) setImages(response.data.images);
+        if (response.data?.content) setContent(response.data.content);
       })
       .catch(() => toast.error("تعذر تحميل صور الصفحة الرئيسية"))
       .finally(() => setLoading(false));
@@ -155,6 +161,48 @@ const HomeImagesManager = () => {
     }
   };
 
+  const updateTextField = (
+    section: "news" | "projects",
+    index: number,
+    field: string,
+    value: string,
+  ) => {
+    setContent((current) => {
+      if (section === "news") {
+        return {
+          ...current,
+          news: current.news.map((item, itemIndex) => (
+            itemIndex === index ? { ...item, [field]: value } : item
+          )),
+        };
+      }
+      return {
+        ...current,
+        projects: current.projects.map((item, itemIndex) => (
+          itemIndex === index ? { ...item, [field]: value } : item
+        )),
+      };
+    });
+  };
+
+  const saveText = async (section: "news" | "projects", index: number) => {
+    const textKey = `${section}-${index}`;
+    setSavingTextKey(textKey);
+    try {
+      const response = await axios.patch(
+        `/home-content/content/${section}/${index}`,
+        content[section][index],
+        { headers: { authorization: `Bearer ${adminToken}` } },
+      );
+      if (response.data?.content) setContent(response.data.content);
+      toast.success("تم تحديث النص بنجاح");
+    } catch (error: any) {
+      toast.error(error.response?.data?.error || "تعذر تحديث النص");
+    } finally {
+      setSavingTextKey(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="bg-white rounded-2xl shadow-lg p-12 flex flex-col items-center justify-center min-h-[320px]">
@@ -217,6 +265,69 @@ const HomeImagesManager = () => {
                   </div>
 
                   <div className="p-4 space-y-3">
+                    {section.key === "news" && (
+                      <div className="space-y-3 pb-3 border-b border-slate-200">
+                        <label className="block text-sm font-bold text-[#3A3D6C]">
+                          عنوان الخبر
+                          <textarea
+                            value={content.news[index]?.title || ""}
+                            onChange={(event) => updateTextField("news", index, "title", event.target.value)}
+                            rows={2}
+                            className="mt-1 w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:border-[#3A3D6C] focus:outline-none"
+                          />
+                        </label>
+                        <label className="block text-sm font-bold text-[#3A3D6C]">
+                          الوصف
+                          <textarea
+                            value={content.news[index]?.text || ""}
+                            onChange={(event) => updateTextField("news", index, "text", event.target.value)}
+                            rows={2}
+                            className="mt-1 w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:border-[#3A3D6C] focus:outline-none"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => saveText("news", index)}
+                          disabled={savingTextKey === slotKey}
+                          className="w-full rounded-xl bg-[#8DC26F] px-4 py-2.5 font-bold text-[#202342] hover:bg-[#7DB25F] disabled:opacity-50 flex items-center justify-center gap-2"
+                        >
+                          {savingTextKey === slotKey ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
+                          حفظ النص
+                        </button>
+                      </div>
+                    )}
+
+                    {section.key === "projects" && (
+                      <div className="space-y-3 pb-3 border-b border-slate-200">
+                        {[
+                          ["title", "اسم المشروع"],
+                          ["cost", "التكلفة"],
+                          ["beneficiaries", "الفئة المستفيدة"],
+                          ["card", "طريقة الصرف"],
+                          ["period", "فترة الصرف"],
+                        ].map(([field, label]) => (
+                          <label key={field} className="block text-sm font-bold text-[#3A3D6C]">
+                            {label}
+                            <input
+                              type="text"
+                              value={content.projects[index]?.[field as keyof ProjectContent] || ""}
+                              onChange={(event) => updateTextField("projects", index, field, event.target.value)}
+                              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:border-[#3A3D6C] focus:outline-none"
+                            />
+                          </label>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => saveText("projects", index)}
+                          disabled={savingTextKey === slotKey}
+                          className="w-full rounded-xl bg-[#8DC26F] px-4 py-2.5 font-bold text-[#202342] hover:bg-[#7DB25F] disabled:opacity-50 flex items-center justify-center gap-2"
+                        >
+                          {savingTextKey === slotKey ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
+                          حفظ النص
+                        </button>
+                      </div>
+                    )}
+
                     <input
                       id={`home-image-${slotKey}`}
                       type="file"

@@ -1,32 +1,16 @@
 import styles from "./NewsSection.module.css";
-import { defaultHomeImages, useHomeImages } from "../HomeImagesContext";
+import { defaultHomeImages, useHomeImages, useHomeTextContent } from "../HomeImagesContext";
 
 const NewsSection = () => {
   const { news } = useHomeImages();
+  const { news: newsContent } = useHomeTextContent();
   return (
   <section className={styles.newsSection}>
     <div className={styles.container}>
       {/* <h2 className={styles.sectionTitle + ' ' + styles.centerTitle}>احدث الاخبار </h2> */}
       <h2 className="my-section-title !text-3xl md:!text-4xl !mb-12 text-center mx-auto !flex !justify-center !items-center !w-fit"> أحدث الأخبار </h2>
       <div className={styles.cards} style={{direction:"rtl"}}>
-        {[
-          {
-            img: news[0],
-            title:"بفضل الله ثم بدعمكم تم تحويل مبلغ كفالة الايتام لشهر يوليو 2026م",
-            // text: "ضاعف الله أجر كل من أنفق وبذل",
-          },
-          {
-            img: news[1],
-            // title: "تم توزيع السلال الغذائية",
-            title: "مشروع الحقيبة المدرسية لنرتقي بأيتامنا في سلم العلم",
-            // text: "لشهر  رمضان ١٤٤٧هـ",
-          }, 
-          {
-            img: news[2],
-            title:"دعمكم نماء وعطاء وصدقة وصله",
-            text: "ضاعف الله أجر كل من أنفق وبذل",
-          },
-        ].map(({ img, title, text }, i) => (
+        {news.map((img, i) => ({ img, ...newsContent[i] })).map(({ img, title, text }, i) => (
           <div className={styles.card} key={i}>
             <span className={styles.badge}>{i == 1  ? "جديدنا" : "جديدنا"}</span>
             <img

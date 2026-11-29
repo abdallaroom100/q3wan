@@ -29,12 +29,51 @@ export const defaultHomeImages = {
   ],
 };
 
+export const defaultHomeContent = {
+  news: [
+    {
+      title: "بفضل الله ثم بدعمكم تم تحويل مبلغ كفالة الايتام لشهر يوليو 2026م",
+      text: "",
+    },
+    {
+      title: "مشروع الحقيبة المدرسية لنرتقي بأيتامنا في سلم العلم",
+      text: "",
+    },
+    {
+      title: "دعمكم نماء وعطاء وصدقة وصله",
+      text: "ضاعف الله أجر كل من أنفق وبذل",
+    },
+  ],
+  projects: [
+    { title: "كفالة الأيتام", cost: "معدل 3600 ريال سنويا", beneficiaries: "فئة الأيتام حسب المعايير", card: "تحويل بنكي", period: "فترة الصرف شهرياً" },
+    { title: "السلة الغذائية", cost: "معدل 60 الف ريال كل شهرين", beneficiaries: "جميع الأسر", card: "بطاقات العثيم", period: "فترة الصرف كل شهرين" },
+    { title: "مشروع سقيا الماء", cost: "معدل 40 الف ريال سنويا", beneficiaries: "المناطق المحتاجة", card: "تنفيذ مباشر", period: "يومي" },
+    { title: "الكسوة و الحقيبة المدرسية", cost: "معدل 400 ريال لكل يتيم", beneficiaries: "الطلاب المحتاجين", card: "تحويل بنكي", period: "بداية العام الدراسي" },
+    { title: "توزيع اللحوم", cost: "معدل 700 ذبيحة سنويا", beneficiaries: "الأسر المحتاجة", card: "توزيع مباشر", period: "كل شهرين" },
+    { title: "كسوة الشتاء", cost: "معدل 20 الف ريال سنويا", beneficiaries: "الأسر المحتاجة", card: "توزيع مباشر", period: "مرة واحدة سنوياً" },
+    { title: "كسوة العيد", cost: "معدل 500 ريال لكل يتيم", beneficiaries: "الأيتام", card: "تحويل بنكي", period: "مرة واحدة سنوياً" },
+    { title: "توزيع التمور", cost: "كمية التمور الموزعة: 5600 كيلو جرام", beneficiaries: "الأسر المحتاجة", card: "تنفيذ مباشر", period: "مرة واحدة سنوياً" },
+    { title: "توزيع الأجهزة الكهربائية وصيانتها", cost: "معدل 30 الف ريال سنويا", beneficiaries: "الأسر المحتاجة", card: "تنفيذ مباشر", period: "مرة واحدة سنوياً" },
+  ],
+};
+
 const normalizeImages = (storedImages) => Object.fromEntries(
   Object.entries(defaultHomeImages).map(([section, defaults]) => [
     section,
     defaults.map((fallback, index) => storedImages?.[section]?.[index] || fallback),
   ]),
 );
+
+const normalizeContent = (storedContent) => ({
+  news: defaultHomeContent.news.map((fallback, index) => ({
+    ...fallback,
+    ...(storedContent?.newsContent?.[index]?.toObject?.() || storedContent?.newsContent?.[index] || {}),
+  })),
+  projects: defaultHomeContent.projects.map((fallback, index) => ({
+    ...fallback,
+    ...(storedContent?.projectsContent?.[index]?.toObject?.() || storedContent?.projectsContent?.[index] || {}),
+  })),
+});
 
 export const validateHomeImageSlot = (req, res, next) => {
   const { section, index } = req.params;
@@ -59,6 +98,7 @@ export const getHomeImages = async (_req, res) => {
     return res.status(200).json({
       success: true,
       images: normalizeImages(storedImages),
+      content: normalizeContent(storedImages),
     });
   } catch (error) {
     console.error("Error loading home images:", error.message);
@@ -72,7 +112,12 @@ export const updateHomeImage = async (req, res) => {
   try {
     let homeImages = await HomeImages.findOne({ key: "home" });
     if (!homeImages) {
-      homeImages = new HomeImages({ key: "home", ...defaultHomeImages });
+      homeImages = new HomeImages({
+        key: "home",
+        ...defaultHomeImages,
+        newsContent: defaultHomeContent.news,
+        projectsContent: defaultHomeContent.projects,
+      });
     }
 
     const { homeImageSection: section, homeImageIndex: index } = req;
@@ -87,6 +132,7 @@ export const updateHomeImage = async (req, res) => {
       success: true,
       message: "تم تحديث الصورة بنجاح",
       images: normalizeImages(homeImages),
+      content: normalizeContent(homeImages),
     });
   } catch (error) {
     try {
@@ -98,5 +144,63 @@ export const updateHomeImage = async (req, res) => {
     }
     console.error("Error updating home image:", error.message);
     return res.status(500).json({ error: "تعذر حفظ الصورة الجديدة" });
+  }
+};
+
+const editableContentFields = {
+  news: ["title", "text"],
+  projects: ["title", "cost", "beneficiaries", "card", "period"],
+};
+
+export const updateHomeContent = async (req, res) => {
+  const { section, index } = req.params;
+  const numericIndex = Number(index);
+  const fields = editableContentFields[section];
+  const defaults = defaultHomeContent[section];
+
+  if (!fields || !Number.isInteger(numericIndex) || numericIndex < 0 || numericIndex >= defaults.length) {
+    return res.status(400).json({ error: "مكان النص غير صالح" });
+  }
+
+  const submittedContent = {};
+  for (const field of fields) {
+    if (typeof req.body[field] === "string") {
+      submittedContent[field] = req.body[field].trim().slice(0, 500);
+    }
+  }
+  if (Object.keys(submittedContent).length === 0) {
+    return res.status(400).json({ error: "لم يتم إرسال نص صالح للتحديث" });
+  }
+
+  try {
+    let homeImages = await HomeImages.findOne({ key: "home" });
+    if (!homeImages) {
+      homeImages = new HomeImages({
+        key: "home",
+        ...defaultHomeImages,
+        newsContent: defaultHomeContent.news,
+        projectsContent: defaultHomeContent.projects,
+      });
+    }
+
+    const normalizedContent = normalizeContent(homeImages);
+    normalizedContent[section][numericIndex] = {
+      ...normalizedContent[section][numericIndex],
+      ...submittedContent,
+    };
+    const modelField = section === "news" ? "newsContent" : "projectsContent";
+    homeImages[modelField] = normalizedContent[section];
+    homeImages.markModified(modelField);
+    await homeImages.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "تم تحديث النص بنجاح",
+      images: normalizeImages(homeImages),
+      content: normalizeContent(homeImages),
+    });
+  } catch (error) {
+    console.error("Error updating home content:", error.message);
+    return res.status(500).json({ error: "تعذر حفظ النص الجديد" });
   }
 };

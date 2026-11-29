@@ -7,6 +7,7 @@ import { v4 as uuidv4 } from "uuid";
 import { protectedAdminRoute } from "../utils/protectedRoute.js";
 import {
   getHomeImages,
+  updateHomeContent,
   updateHomeImage,
   validateHomeImageSlot,
 } from "../controllers/homeImages.controller.js";
@@ -57,6 +58,11 @@ router.patch(
   validateHomeImageSlot,
   uploadHomeImage,
   updateHomeImage,
+);
+router.patch(
+  "/content/:section/:index",
+  protectedAdminRoute,
+  updateHomeContent,
 );
 
 export default router;
