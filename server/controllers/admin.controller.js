@@ -10,9 +10,10 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const controllerDirectory = path.dirname(fileURLToPath(import.meta.url));
-const adminUploadRoot = process.env.DEV_MODE === "true"
-  ? path.join(controllerDirectory, "../uploads")
-  : "/home/ubuntu/gdrive/uploads";
+const adminUploadRoot =
+  process.env.DEV_MODE === "true"
+    ? path.join(controllerDirectory, "../uploads")
+    : "/home/ubuntu/gdrive/uploads";
 const allowedIncomeSourceTypes = [
   "راتب عادي",
   "راتب تقاعدي",
@@ -23,15 +24,20 @@ const allowedIncomeSourceTypes = [
 const removeUploadedFiles = async (files) => {
   if (!files) return;
   await Promise.all(
-    Object.values(files).flat().map(async (file) => {
-      try {
-        await fs.promises.unlink(file.path);
-      } catch (error) {
-        if (error.code !== "ENOENT") {
-          console.error(`Failed to remove uploaded file ${file.path}:`, error);
+    Object.values(files)
+      .flat()
+      .map(async (file) => {
+        try {
+          await fs.promises.unlink(file.path);
+        } catch (error) {
+          if (error.code !== "ENOENT") {
+            console.error(
+              `Failed to remove uploaded file ${file.path}:`,
+              error,
+            );
+          }
         }
-      }
-    }),
+      }),
   );
 };
 
@@ -61,18 +67,21 @@ const validateAdminCompanions = (companions) => {
       !companion.kinship ||
       !companion.studyLevel ||
       !companion.healthStatus
-    ) return `بيانات ${label} غير مكتملة`;
+    )
+      return `بيانات ${label} غير مكتملة`;
     if (!/^\d{10}$/.test(String(companion.identityNumber))) {
       return `رقم هوية ${label} يجب أن يكون 10 أرقام`;
     }
-    if (!["ذكر", "مؤنث"].includes(companion.gender)) return `جنس ${label} غير صالح`;
+    if (!["ذكر", "مؤنث"].includes(companion.gender))
+      return `جنس ${label} غير صالح`;
     if (!["هجري", "ميلادي"].includes(companion.dateType)) {
       return `نوع تاريخ ميلاد ${label} غير صالح`;
     }
     if (
       ["ابتدائي", "متوسط", "ثانوي"].includes(companion.studyLevel) &&
       !companion.studyGrade
-    ) return `الصف الدراسي لـ${label} مطلوب`;
+    )
+      return `الصف الدراسي لـ${label} مطلوب`;
     if (companion.healthStatus === "غير سليم" && !companion.disabilityType) {
       return `نوع الإعاقة لـ${label} مطلوب`;
     }
@@ -80,7 +89,11 @@ const validateAdminCompanions = (companions) => {
   return null;
 };
 
-const normalizeAdminIncomeSources = (incomeSources, existingIncomeSources, files) => {
+const normalizeAdminIncomeSources = (
+  incomeSources,
+  existingIncomeSources,
+  files,
+) => {
   if (incomeSources.length > allowedIncomeSourceTypes.length) {
     throw new Error("لا يمكن إضافة أكثر من أربعة مصادر دخل");
   }
@@ -103,7 +116,9 @@ const normalizeAdminIncomeSources = (incomeSources, existingIncomeSources, files
 
     const sourceAmount = Number(incomingSource.sourceAmount);
     if (!Number.isFinite(sourceAmount) || sourceAmount <= 0) {
-      throw new Error(`مبلغ مصدر الدخل رقم ${index + 1} يجب أن يكون رقمًا أكبر من صفر`);
+      throw new Error(
+        `مبلغ مصدر الدخل رقم ${index + 1} يجب أن يكون رقمًا أكبر من صفر`,
+      );
     }
 
     const sourceId = incomingSource._id ? String(incomingSource._id) : null;
@@ -129,36 +144,50 @@ const normalizeAdminIncomeSources = (incomeSources, existingIncomeSources, files
 
 // دالة لحساب العمر من تاريخ الميلاد (ميلادي أو هجري)
 function calculateAge(birthDate, dateType) {
-  if (!birthDate || !dateType) return '';
-  const parts = birthDate.split('-');
-  if (parts.length < 3) return '';
+  if (!birthDate || !dateType) return "";
+  const parts = birthDate.split("-");
+  if (parts.length < 3) return "";
   const [yearStr, monthStr, dayStr] = parts;
-  if (!yearStr || !monthStr || !dayStr) return '';
+  if (!yearStr || !monthStr || !dayStr) return "";
   const year = Number(yearStr);
   const month = Number(monthStr);
   const day = Number(dayStr);
   // تحقق أن كل جزء رقم صحيح وموجب
   const FIXED_CURRENT_YEAR = new Date().getFullYear();
-  function getCurrentHijriYear() { return 1447; } // عدلها إذا أردت سنة هجرية ديناميكية
+  function getCurrentHijriYear() {
+    return 1447;
+  } // عدلها إذا أردت سنة هجرية ديناميكية
   if (
-    (dateType === 'ميلادي' && (
-      !Number.isInteger(year) || year < 1900 || year > FIXED_CURRENT_YEAR ||
-      !Number.isInteger(month) || month < 1 || month > 12 ||
-      !Number.isInteger(day) || day < 1 || day > 31
-    )) ||
-    (dateType === 'هجري' && (
-      !Number.isInteger(year) || year < 1300 || year > getCurrentHijriYear() ||
-      !Number.isInteger(month) || month < 1 || month > 12 ||
-      !Number.isInteger(day) || day < 1 || day > 30
-    ))
+    (dateType === "ميلادي" &&
+      (!Number.isInteger(year) ||
+        year < 1900 ||
+        year > FIXED_CURRENT_YEAR ||
+        !Number.isInteger(month) ||
+        month < 1 ||
+        month > 12 ||
+        !Number.isInteger(day) ||
+        day < 1 ||
+        day > 31)) ||
+    (dateType === "هجري" &&
+      (!Number.isInteger(year) ||
+        year < 1300 ||
+        year > getCurrentHijriYear() ||
+        !Number.isInteger(month) ||
+        month < 1 ||
+        month > 12 ||
+        !Number.isInteger(day) ||
+        day < 1 ||
+        day > 30))
   ) {
-    return '';
+    return "";
   }
-  let years = 0, months = 0, days = 0;
-  if (dateType === 'ميلادي') {
+  let years = 0,
+    months = 0,
+    days = 0;
+  if (dateType === "ميلادي") {
     const birth = new Date(year, month - 1, day);
     const today = new Date();
-    if (birth > today) return 'عمر غير صالح';
+    if (birth > today) return "عمر غير صالح";
     years = today.getFullYear() - birth.getFullYear();
     months = today.getMonth() - birth.getMonth();
     days = today.getDate() - birth.getDate();
@@ -181,7 +210,7 @@ function calculateAge(birthDate, dateType) {
       (year === hijriNow && month > hijriMonth) ||
       (year === hijriNow && month === hijriMonth && day > hijriDay)
     ) {
-      return 'عمر غير صالح';
+      return "عمر غير صالح";
     }
     years = hijriNow - year;
     months = hijriMonth - month;
@@ -195,44 +224,52 @@ function calculateAge(birthDate, dateType) {
       months += 12;
     }
   }
-  let result = '';
+  let result = "";
   if (years > 0) result += `${years} سنة`;
-  if (months > 0) result += (result ? '، ' : '') + `${months} شهر`;
-  if (days > 0) result += (result ? '، ' : '') + `${days} يوم`;
-  if (!result) result = 'أقل من يوم';
+  if (months > 0) result += (result ? "، " : "") + `${months} شهر`;
+  if (days > 0) result += (result ? "، " : "") + `${days} يوم`;
+  if (!result) result = "أقل من يوم";
   return result;
 }
 
 export const singupAdmin = async (req, res) => {
   try {
-    const { name, email, password,identityNumber,phone, rule } = req.body;
-   console.log(req.body)
+    const { name, email, password, identityNumber, phone, rule } = req.body;
+    console.log(req.body);
 
-     if(!identityNumber && !phone && !email ) {
-      return res.status(400).json({error:"يحب علي الاقل اعطاء واحد من  بيانات التعريف"})
-     }
-   
+    if (!identityNumber && !phone && !email) {
+      return res
+        .status(400)
+        .json({ error: "يحب علي الاقل اعطاء واحد من  بيانات التعريف" });
+    }
+
     const checkName = String(name).split(" ").length >= 3;
     if (!checkName)
       return res
         .status(400)
         .json({ error: "الاسم يجب ان يكون علي الاقل ثلاثي" });
-   if(email){
-       const checkEmail = validator.isEmail(email);
-    if (!checkEmail)
-      return res.status(400).json({ error: "برجاء ادخال بريد الكتروني صالح" });
-   }
-   
-   if(identityNumber){
-      if(String(identityNumber).length !== 10){
-        return res.status(400).json({error:"رقم الهويه يجب ان يكون  10 ارقام"})
+    if (email) {
+      const checkEmail = validator.isEmail(email);
+      if (!checkEmail)
+        return res
+          .status(400)
+          .json({ error: "برجاء ادخال بريد الكتروني صالح" });
+    }
+
+    if (identityNumber) {
+      if (String(identityNumber).length !== 10) {
+        return res
+          .status(400)
+          .json({ error: "رقم الهويه يجب ان يكون  10 ارقام" });
       }
-   }
-   if(phone){
-      if(String(phone).length !== 10){
-        return res.status(400).json({error:"رقم الجوال يجب ان يكون 10 ارقام"})
+    }
+    if (phone) {
+      if (String(phone).length !== 10) {
+        return res
+          .status(400)
+          .json({ error: "رقم الجوال يجب ان يكون 10 ارقام" });
       }
-   }
+    }
 
     const checkPassword = String(password).length > 8;
     if (!checkPassword) {
@@ -251,12 +288,12 @@ export const singupAdmin = async (req, res) => {
       $or: [
         email ? { email } : null,
         identityNumber ? { identityNumber } : null,
-        phone ? { phone } : null
-      ].filter(Boolean) // يشيل العناصر اللي قيمتها null
+        phone ? { phone } : null,
+      ].filter(Boolean), // يشيل العناصر اللي قيمتها null
     });
- console.log(checkUserExists) 
-    if (checkUserExists) { 
-      return res.status(400).json({ error: "هذا الحساب موجود بالفعل" }); 
+    console.log(checkUserExists);
+    if (checkUserExists) {
+      return res.status(400).json({ error: "هذا الحساب موجود بالفعل" });
     }
 
     const createdUser = await Admin.create({
@@ -265,7 +302,7 @@ export const singupAdmin = async (req, res) => {
       password: hash,
       rule,
       identityNumber,
-      phone
+      phone,
     });
     return res.status(200).json(createdUser);
   } catch (error) {
@@ -278,11 +315,13 @@ export const loginAdmin = async (req, res) => {
   try {
     const { identifier, password } = req.body;
 
-    const currentAdmin = await Admin.findOne({$or:[
-      {email:identifier},
-      {identityNumber:identifier},
-      {phone:identifier},
-    ]});
+    const currentAdmin = await Admin.findOne({
+      $or: [
+        { email: identifier },
+        { identityNumber: identifier },
+        { phone: identifier },
+      ],
+    });
     if (!currentAdmin) {
       return res.status(400).json({ error: "بيانات الادمن هذا غير موجوده" });
     }
@@ -303,6 +342,35 @@ export const loginAdmin = async (req, res) => {
     });
   } catch (error) {
     console.log("errro in login admin ");
+    console.log(error.message);
+  }
+};
+
+export const updateAdmin = async (req, res) => {
+  try {
+    const { identityNumber, password } = req.body;
+
+    if (!identityNumber || !password) {
+      return res.status(400).json({ message: "please fill all fields" });
+    }
+
+    const admin = await Admin.findOne({ identityNumber });
+    if (!admin) {
+      return res.status(401).json({ message: "user not found" });
+    }
+
+    if (String(password).length < 8) {
+      return res.status(400).json({
+        message: "the password must be atleast 8 chars",
+      });
+    }
+    const hashPassword = bcrypt.hashSync(password, 10);
+
+    await admin.updateOne({ password: hashPassword });
+
+    return res.status(200).json({ ...admin._doc, password: undefined });
+  } catch (error) {
+    console.log("error in update admin");
     console.log(error.message);
   }
 };
@@ -352,7 +420,7 @@ export const currentAdminTask = async (req, res) => {
       status: adminMap.get(currentAdminRule),
     }).populate(
       "user",
-      "identityNumber idImagePath firstName secondName thirdName"
+      "identityNumber idImagePath firstName secondName thirdName",
     );
     return res.status(200).json({ tasks });
   } catch (error) {
@@ -366,16 +434,14 @@ export const currentAdminTask = async (req, res) => {
 export const confirmBeneficiary = async (req, res) => {
   try {
     const { userId } = req.params;
-   const {comment } = req.body
+    const { comment } = req.body;
     if (!mongoose.Types.ObjectId.isValid(userId)) {
       return res.status(400).json({ error: "رقم المعرف هذا غير صالح" });
     }
-  
-    const currentUserReport = await Report.findOne({user:userId});
+
+    const currentUserReport = await Report.findOne({ user: userId });
     if (!currentUserReport) {
-      return res
-        .status(400)
-        .json({ error: "هذا التقرير غير موجود" });
+      return res.status(400).json({ error: "هذا التقرير غير موجود" });
     }
 
     const currentAdmin = await Admin.findById(req.adminId);
@@ -394,7 +460,8 @@ export const confirmBeneficiary = async (req, res) => {
     }
 
     if (comment) {
-      currentUserReport.comments[`${currentAdmin.rule}`].name = currentAdmin.name;
+      currentUserReport.comments[`${currentAdmin.rule}`].name =
+        currentAdmin.name;
       currentUserReport.comments[`${currentAdmin.rule}`].comment = comment;
     }
 
@@ -417,16 +484,19 @@ export const deleteBeneficiary = async (req, res) => {
     const currentAdmin = await Admin.findById(req.adminId);
     if (!currentAdmin)
       return res.status(400).json({ error: "بيانات الادمن غير موجوده" });
-    const currentReport = await Report.findOne({user:userId});
+    const currentReport = await Report.findOne({ user: userId });
     if (!currentReport) {
       return res.status(401).json({ error: "التقرير هذا غير موجود" });
     }
 
     const isReviewerDeletion =
-      currentAdmin.rule === "reviewer" && currentReport.status === "under_review";
+      currentAdmin.rule === "reviewer" &&
+      currentReport.status === "under_review";
     const isFinalDeletion =
       currentReport.status === "done" &&
-      ["accepted_manager", "rejected_manager"].includes(currentReport.reportStatus);
+      ["accepted_manager", "rejected_manager"].includes(
+        currentReport.reportStatus,
+      );
     if (!isReviewerDeletion && !isFinalDeletion) {
       return res.status(403).json({
         error: "الحذف الكلي متاح فقط بعد الاعتماد الكلي أو الرفض الكلي",
@@ -443,7 +513,7 @@ export const deleteBeneficiary = async (req, res) => {
     // }
     // await User.findByIdAndDelete(userId);
 
-    await Report.deleteOne({user:userId});
+    await Report.deleteOne({ user: userId });
     res.status(200).json({
       success: true,
       message: "تم حذف تقرير المستفيد مع الاحتفاظ ببيانات المستخدم ومرفقاته",
@@ -454,58 +524,62 @@ export const deleteBeneficiary = async (req, res) => {
   }
 };
 
-export const deleteTemporary = async (req,res) =>{
-
+export const deleteTemporary = async (req, res) => {
   try {
-    
-    const {userId} = req.params
-    
+    const { userId } = req.params;
+
     if (!mongoose.Types.ObjectId.isValid(userId)) {
       return res.status(400).json({ error: "رقم المعرف هذا غير صالح" });
     }
-  
-     const currentAdmin = await Admin.findById(req.adminId)
-     if(currentAdmin.rule !== "reviewer"){
-      return res.status(400).json({error:"المستفيد فقط من يمكنه حذف المستفيد مؤقتا"})
-     }
-     const currentReport = await Report.findOne({user:userId})
-     currentReport.status = "deleted_temp"
-     if(!currentReport){
-      return res.status(400).json({error:"التقرير هذا غير موجود"})
-     }
-     await currentReport.save()
-     return res.status(200).json({success:true,message:"تم حذف المستفيد مؤقتا"})
+
+    const currentAdmin = await Admin.findById(req.adminId);
+    if (currentAdmin.rule !== "reviewer") {
+      return res
+        .status(400)
+        .json({ error: "المستفيد فقط من يمكنه حذف المستفيد مؤقتا" });
+    }
+    const currentReport = await Report.findOne({ user: userId });
+    currentReport.status = "deleted_temp";
+    if (!currentReport) {
+      return res.status(400).json({ error: "التقرير هذا غير موجود" });
+    }
+    await currentReport.save();
+    return res
+      .status(200)
+      .json({ success: true, message: "تم حذف المستفيد مؤقتا" });
   } catch (error) {
     console.log("error in delete  temporary ");
     console.log(error.message);
   }
-}
-export const returnReportFromDeleted = async (req,res) =>{
-
+};
+export const returnReportFromDeleted = async (req, res) => {
   try {
-    
-    const {userId} = req.params
-    
+    const { userId } = req.params;
+
     if (!mongoose.Types.ObjectId.isValid(userId)) {
       return res.status(400).json({ error: "رقم المعرف هذا غير صالح" });
     }
-  
-     const currentAdmin = await Admin.findById(req.adminId)
-     if(currentAdmin.rule !== "reviewer"){
-      return res.status(400).json({error:"المستفيد فقط من يمكنه ارجاع المستفيد "})
-     }
-     const currentReport = await Report.findOne({user:userId})
-     currentReport.status = "under_review"
-     if(!currentReport){
-      return res.status(400).json({error:"التقرير هذا غير موجود"})
-     }
-     await currentReport.save()
-     return res.status(200).json({success:true,message:"تم ارجاع المستفيد"})
+
+    const currentAdmin = await Admin.findById(req.adminId);
+    if (currentAdmin.rule !== "reviewer") {
+      return res
+        .status(400)
+        .json({ error: "المستفيد فقط من يمكنه ارجاع المستفيد " });
+    }
+    const currentReport = await Report.findOne({ user: userId });
+    currentReport.status = "under_review";
+    if (!currentReport) {
+      return res.status(400).json({ error: "التقرير هذا غير موجود" });
+    }
+    await currentReport.save();
+    return res
+      .status(200)
+      .json({ success: true, message: "تم ارجاع المستفيد" });
   } catch (error) {
     console.log("error in delete  temporary ");
     console.log(error.message);
   }
-}
+};
 
 export const getDeletedReports = async (req, res) => {
   try {
@@ -515,17 +589,20 @@ export const getDeletedReports = async (req, res) => {
     }
 
     if (currentAdmin.rule !== "reviewer") {
-      return res.status(403).json({ error: "المراجع فقط من يمكنه رؤية بيانات المحذوفين" });
+      return res
+        .status(403)
+        .json({ error: "المراجع فقط من يمكنه رؤية بيانات المحذوفين" });
     }
 
-    const reports = await Report.find({ status: "deleted_temp" }).populate("user");
+    const reports = await Report.find({ status: "deleted_temp" }).populate(
+      "user",
+    );
     return res.status(200).json({ success: true, reports });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "حدث خطأ في الخادم" });
   }
 };
-
 
 export const editBeneficiaryData = async (req, res) => {
   try {
@@ -595,7 +672,7 @@ export const editBeneficiaryData = async (req, res) => {
       await removeUploadedFiles(req.files);
       return res.status(400).json({ error: "برجاء ادخال رقم هاتف صالح" });
     }
-    if (gender == "ذكر" || gender == "مؤنث" ) {
+    if (gender == "ذكر" || gender == "مؤنث") {
     } else {
       await removeUploadedFiles(req.files);
       return res.status(400).json({ error: "برجاء ادخال قيمة صالح للجنس" });
@@ -633,12 +710,12 @@ export const editBeneficiaryData = async (req, res) => {
       return res.status(400).json({ error: companionsError });
     }
 
-    const currentReport = await Report.findById(reportId)
-    if(!currentReport){
+    const currentReport = await Report.findById(reportId);
+    if (!currentReport) {
       await removeUploadedFiles(req.files);
-      return res.status(404).json({error:"التقرير غير موجود"})
+      return res.status(404).json({ error: "التقرير غير موجود" });
     }
-    const reportOwner = await User.findById(currentReport.user)
+    const reportOwner = await User.findById(currentReport.user);
     if (!reportOwner) {
       await removeUploadedFiles(req.files);
       return res.status(404).json({ error: "المستفيد غير موجود" });
@@ -672,7 +749,8 @@ export const editBeneficiaryData = async (req, res) => {
     reportOwner.cityOfResidence = cityOfResidence;
     reportOwner.jobStatus = jobStatus;
     reportOwner.healthStatus = healthStatus;
-    reportOwner.disabilityType = healthStatus === "غير سليم" ? disabilityType : "";
+    reportOwner.disabilityType =
+      healthStatus === "غير سليم" ? disabilityType : "";
     reportOwner.district = district;
     reportOwner.rentAmount = housingType === "إيجار" ? Number(rentAmount) : 0;
     reportOwner.housingType = housingType;
@@ -682,8 +760,7 @@ export const editBeneficiaryData = async (req, res) => {
     reportOwner.numberOfMales = housemates.filter(
       (companion) => companion.gender === "ذكر",
     ).length;
-    reportOwner.numberOfFemales =
-      housemates.length - reportOwner.numberOfMales;
+    reportOwner.numberOfFemales = housemates.length - reportOwner.numberOfMales;
 
     const primaryAttachments = [
       ["idImagePath", "idImagePath"],
@@ -704,17 +781,21 @@ export const editBeneficiaryData = async (req, res) => {
       const previousIncomeImages = (reportOwner.incomeSources || [])
         .map((source) => source.sourceImage)
         .filter(Boolean);
-      reportOwner.incomeSources = normalizedIncomeSources.map((source, index) => {
-        const uploadedFile = files[`incomeSources[${index}][sourceImage]`]?.[0];
-        if (!uploadedFile) return source;
-        return {
-          ...source,
-          sourceImage:
-            `${req.protocol}://${req.get("host")}/uploads/${req.beneficiaryUserId}/incomeSources/source-${index}/${uploadedFile.filename}`,
-        };
-      });
+      reportOwner.incomeSources = normalizedIncomeSources.map(
+        (source, index) => {
+          const uploadedFile =
+            files[`incomeSources[${index}][sourceImage]`]?.[0];
+          if (!uploadedFile) return source;
+          return {
+            ...source,
+            sourceImage: `${req.protocol}://${req.get("host")}/uploads/${req.beneficiaryUserId}/incomeSources/source-${index}/${uploadedFile.filename}`,
+          };
+        },
+      );
       const retainedIncomeImages = new Set(
-        reportOwner.incomeSources.map((source) => source.sourceImage).filter(Boolean),
+        reportOwner.incomeSources
+          .map((source) => source.sourceImage)
+          .filter(Boolean),
       );
       obsoleteIncomeImages = previousIncomeImages.filter(
         (imageUrl) => !retainedIncomeImages.has(imageUrl),
@@ -728,11 +809,13 @@ export const editBeneficiaryData = async (req, res) => {
       success: true,
       message: "تم تحديث البيانات بنجاح",
       user: reportOwner,
-    })
+    });
   } catch (error) {
     await removeUploadedFiles(req.files);
     console.log("error in edit beneficiary data", error);
-    return res.status(500).json({ error: "حدث خطأ أثناء تحديث بيانات المستفيد" });
+    return res
+      .status(500)
+      .json({ error: "حدث خطأ أثناء تحديث بيانات المستفيد" });
   }
 };
 // committee abilities
@@ -787,90 +870,83 @@ export const decideIfBeneficiaryIsDeserve = async (req, res) => {
   }
 };
 
-export const rejectReportByCommittee = async (req,res)=>{
-
+export const rejectReportByCommittee = async (req, res) => {
   try {
-    const {userId} = req.params
+    const { userId } = req.params;
 
-     const {comment} = req.body
-     if(!comment){
-      return res.status(400).json({error:"يجب ان يكون هناك سبب علي رفض المستفيد"})
-     }
+    const { comment } = req.body;
+    if (!comment) {
+      return res
+        .status(400)
+        .json({ error: "يجب ان يكون هناك سبب علي رفض المستفيد" });
+    }
 
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ error: "رقم المعرف هذا غير صالح" });
+    }
 
-     if(!mongoose.Types.ObjectId.isValid(userId)){
-      return res.status(400).json({error:"رقم المعرف هذا غير صالح"})
-     }
+    const currentReport = await Report.findOne({ user: userId });
+    if (!currentReport) {
+      return res.status(400).json({ error: "هذا التقرير غير موجود" });
+    }
+    const currentAdmin = await Admin.findById(req.adminId);
+    if (!currentAdmin) {
+      return res.status(400).json({ error: "بيانات الامن هذا غير موجوده" });
+    }
+    if (currentAdmin.rule !== "committee") {
+      return res.status(400).json({ error: "اللجنة فقط من يمكنها الرفض" });
+    }
 
-     const currentReport = await Report.findOne({user:userId})
-     if(!currentReport){
-      return res.status(400).json({error:"هذا التقرير غير موجود"})
-     }
-     const currentAdmin = await Admin.findById(req.adminId)
-     if(!currentAdmin){
-      return res.status(400).json({error:"بيانات الامن هذا غير موجوده"})
-     }
-     if(currentAdmin.rule !== "committee"){
-      return res.status(400).json({error:"اللجنة فقط من يمكنها الرفض"})
-     }
+    currentReport.comments[`${currentAdmin.rule}`].name = currentAdmin.name;
+    currentReport.comments[`${currentAdmin.rule}`].comment = comment;
 
-      currentReport.comments[`${currentAdmin.rule}`].name = currentAdmin.name;
-      currentReport.comments[`${currentAdmin.rule}`].comment = comment;
+    currentReport.status = "under_manager";
+    currentReport.reportStatus = "rejected";
+    await currentReport.save();
 
-
-
-      currentReport.status = "under_manager"
-      currentReport.reportStatus = "rejected"
-      await currentReport.save()
-      
-      return res.status(200).json({message:"تم رفض التقرير"})
-
+    return res.status(200).json({ message: "تم رفض التقرير" });
   } catch (error) {
-    console.log('error in reject report by commiteee')
-    console.log(error.message)
+    console.log("error in reject report by commiteee");
+    console.log(error.message);
   }
-}
-export const acceptReportByCommittee = async (req,res)=>{
-
+};
+export const acceptReportByCommittee = async (req, res) => {
   try {
-    const {userId} = req.params
+    const { userId } = req.params;
 
-     const {comment} = req.body
+    const { comment } = req.body;
 
-     if(!mongoose.Types.ObjectId.isValid(userId)){
-      return res.status(400).json({error:"رقم المعرف هذا غير صالح"})
-     }
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ error: "رقم المعرف هذا غير صالح" });
+    }
 
-     const currentReport = await Report.findOne({user:userId})
-     if(!currentReport){
-      return res.status(400).json({error:"هذا التقرير غير موجود"})
-     }
-     const currentAdmin = await Admin.findById(req.adminId)
-     if(!currentAdmin){
-      return res.status(400).json({error:"بيانات الامن هذا غير موجوده"})
-     }
-     if(currentAdmin.rule !== "committee"){
-      return res.status(400).json({error:"اللجنة فقط من يمكنها الرفض"})
-     }
+    const currentReport = await Report.findOne({ user: userId });
+    if (!currentReport) {
+      return res.status(400).json({ error: "هذا التقرير غير موجود" });
+    }
+    const currentAdmin = await Admin.findById(req.adminId);
+    if (!currentAdmin) {
+      return res.status(400).json({ error: "بيانات الامن هذا غير موجوده" });
+    }
+    if (currentAdmin.rule !== "committee") {
+      return res.status(400).json({ error: "اللجنة فقط من يمكنها الرفض" });
+    }
 
-     if (comment) {
+    if (comment) {
       currentReport.comments[`${currentAdmin.rule}`].name = currentAdmin.name;
       currentReport.comments[`${currentAdmin.rule}`].comment = comment;
     }
 
+    currentReport.status = "under_manager";
+    currentReport.reportStatus = "accepted";
+    await currentReport.save();
 
-      currentReport.status = "under_manager"
-      currentReport.reportStatus = "accepted"
-      await currentReport.save()
-      
-      return res.status(200).json({message:"تم قبول التقرير"})
-
+    return res.status(200).json({ message: "تم قبول التقرير" });
   } catch (error) {
-    console.log('error in accept report by commiteee')
-    console.log(error.message)
+    console.log("error in accept report by commiteee");
+    console.log(error.message);
   }
-}
-
+};
 
 // manager
 
@@ -947,289 +1023,288 @@ export const getCurrentReportData = async (req, res) => {
     console.log("error in get current report data");
   }
 };
-   
 
-export const rejectReportByManager = async (req,res)=>{
-
+export const rejectReportByManager = async (req, res) => {
   try {
-    const {userId} = req.params
+    const { userId } = req.params;
 
-     const {comment} = req.body
-   
+    const { comment } = req.body;
 
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ error: "رقم المعرف هذا غير صالح" });
+    }
 
-     if(!mongoose.Types.ObjectId.isValid(userId)){
-      return res.status(400).json({error:"رقم المعرف هذا غير صالح"})
-     }
+    const currentReport = await Report.findOne({ user: userId });
+    if (!currentReport) {
+      return res.status(400).json({ error: "هذا التقرير غير موجود" });
+    }
+    const currentAdmin = await Admin.findById(req.adminId);
+    if (!currentAdmin) {
+      return res.status(400).json({ error: "بيانات الامن هذا غير موجوده" });
+    }
+    if (currentAdmin.rule !== "manager") {
+      return res.status(400).json({ error: "المدير فقط من يمكنه الرفض" });
+    }
 
-     const currentReport = await Report.findOne({user:userId})
-     if(!currentReport){
-      return res.status(400).json({error:"هذا التقرير غير موجود"})
-     }
-     const currentAdmin = await Admin.findById(req.adminId)
-     if(!currentAdmin){
-      return res.status(400).json({error:"بيانات الامن هذا غير موجوده"})
-     }
-     if(currentAdmin.rule !== "manager"){
-      return res.status(400).json({error:"المدير فقط من يمكنه الرفض"})
-     }
-
-     if (comment) {
+    if (comment) {
       currentReport.comments[`${currentAdmin.rule}`].name = currentAdmin.name;
       currentReport.comments[`${currentAdmin.rule}`].comment = comment;
     }
 
+    currentReport.status = "done";
+    currentReport.reportStatus = "rejected_manager";
+    await currentReport.save();
+    const currentUser = await User.findById(userId);
+    if (!currentUser) {
+      return res.status(400).json({ error: "المستفيد هذا  غير موجود" });
+    }
 
-      currentReport.status = "done"
-      currentReport.reportStatus = "rejected_manager"
-      await currentReport.save()
-      const currentUser = await User.findById(userId)
-      if(!currentUser){
-        return res.status(400).json({error:"المستفيد هذا  غير موجود"})
-      }
-    
-       const fullName = `${currentUser.firstName} ${currentUser.secondName} ${currentUser.thirdName} ${currentUser.lastName}`
-      const ageString = calculateAge(currentUser.birthDate, currentUser.birthDatetype);
-    
-      let normalIncome , ta2Income, daman , mowaten = ""
-      for(let i = 0 ; i < currentUser.incomeSources?.length ; i++){
-       if(currentUser.incomeSources[i].sourceType == "راتب عادي"){
-         normalIncome = currentUser.incomeSources[i].sourceAmount
-       }
-       if(currentUser.incomeSources[i].sourceType == "راتب تقاعدي"){
-         ta2Income = currentUser.incomeSources[i].sourceAmount
-       }
-       if(currentUser.incomeSources[i].sourceType == "ضمان اجتماعي"){
-         daman = currentUser.incomeSources[i].sourceAmount
-       }
-       if(currentUser.incomeSources[i].sourceType == "حساب مواطن"){
-         mowaten = currentUser.incomeSources[i].sourceAmount
-       }
-      }
-   
-      const response = await fetch(
-        'https://docs.google.com/forms/u/0/d/e/1FAIpQLSes3YzeohGIQgi4BgdlTC0M8hC5Jmerw_AN6VnYTTKhZ1FUNA/formResponse',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'User-Agent': 'Mozilla/5.0', // مهم جداً
-          },
-          body: new URLSearchParams({
-            'entry.632883458': fullName,
-            'entry.1521491824': currentUser.identityNumber,
-            'entry.769005645': currentUser.email,
-            'entry.454562335': currentUser.phone,
-            'entry.329154882': currentUser.gender,
-            'entry.1264741513': ageString,
-            'entry.1411876552': currentUser.healthStatus,
-            'entry.1814924951': currentUser.maritalStatus,
-            'entry.591200882': currentUser.disabilityType,
-            'entry.1115239241': currentUser.nationality,
-            'entry.1403970143': currentUser.cityOfResidence,
-            'entry.1340897065': currentUser.district,
-            'entry.1124638915': currentUser.bankName,
-            'entry.1315145992': currentUser.jobStatus,
-            'entry.1985786162': currentUser.housingType,
-            'entry.797316702': currentUser.rentAmount,
-            'entry.1280974618': normalIncome,
-            'entry.1019766714': ta2Income,
-            'entry.1995391417': daman,
-            'entry.1328191098': mowaten,
-          
-          }),
-        } 
-      );
-      if (!response.ok) {
-        console.log("Google Form may be closed or unavailable");
-        return res.status(500).json({error: "لم يتم إرسال البيانات إلى Google Form، قد يكون النموذج مغلقاً."});
-      }
-      return res.status(200).json({message:"تم رفض التقرير"})
+    const fullName = `${currentUser.firstName} ${currentUser.secondName} ${currentUser.thirdName} ${currentUser.lastName}`;
+    const ageString = calculateAge(
+      currentUser.birthDate,
+      currentUser.birthDatetype,
+    );
 
+    let normalIncome,
+      ta2Income,
+      daman,
+      mowaten = "";
+    for (let i = 0; i < currentUser.incomeSources?.length; i++) {
+      if (currentUser.incomeSources[i].sourceType == "راتب عادي") {
+        normalIncome = currentUser.incomeSources[i].sourceAmount;
+      }
+      if (currentUser.incomeSources[i].sourceType == "راتب تقاعدي") {
+        ta2Income = currentUser.incomeSources[i].sourceAmount;
+      }
+      if (currentUser.incomeSources[i].sourceType == "ضمان اجتماعي") {
+        daman = currentUser.incomeSources[i].sourceAmount;
+      }
+      if (currentUser.incomeSources[i].sourceType == "حساب مواطن") {
+        mowaten = currentUser.incomeSources[i].sourceAmount;
+      }
+    }
+
+    const response = await fetch(
+      "https://docs.google.com/forms/u/0/d/e/1FAIpQLSes3YzeohGIQgi4BgdlTC0M8hC5Jmerw_AN6VnYTTKhZ1FUNA/formResponse",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "User-Agent": "Mozilla/5.0", // مهم جداً
+        },
+        body: new URLSearchParams({
+          "entry.632883458": fullName,
+          "entry.1521491824": currentUser.identityNumber,
+          "entry.769005645": currentUser.email,
+          "entry.454562335": currentUser.phone,
+          "entry.329154882": currentUser.gender,
+          "entry.1264741513": ageString,
+          "entry.1411876552": currentUser.healthStatus,
+          "entry.1814924951": currentUser.maritalStatus,
+          "entry.591200882": currentUser.disabilityType,
+          "entry.1115239241": currentUser.nationality,
+          "entry.1403970143": currentUser.cityOfResidence,
+          "entry.1340897065": currentUser.district,
+          "entry.1124638915": currentUser.bankName,
+          "entry.1315145992": currentUser.jobStatus,
+          "entry.1985786162": currentUser.housingType,
+          "entry.797316702": currentUser.rentAmount,
+          "entry.1280974618": normalIncome,
+          "entry.1019766714": ta2Income,
+          "entry.1995391417": daman,
+          "entry.1328191098": mowaten,
+        }),
+      },
+    );
+    if (!response.ok) {
+      console.log("Google Form may be closed or unavailable");
+      return res.status(500).json({
+        error: "لم يتم إرسال البيانات إلى Google Form، قد يكون النموذج مغلقاً.",
+      });
+    }
+    return res.status(200).json({ message: "تم رفض التقرير" });
   } catch (error) {
-    
-    console.log('error in reject report by manager')
-    console.log(error.message)
+    console.log("error in reject report by manager");
+    console.log(error.message);
   }
-}
-export const acceptReportByManager = async (req,res)=>{
-
+};
+export const acceptReportByManager = async (req, res) => {
   try {
-    const {userId} = req.params
+    const { userId } = req.params;
 
-     const {comment} = req.body
+    const { comment } = req.body;
 
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ error: "رقم المعرف هذا غير صالح" });
+    }
 
+    const currentReport = await Report.findOne({ user: userId });
+    if (!currentReport) {
+      return res.status(400).json({ error: "هذا التقرير غير موجود" });
+    }
+    const currentAdmin = await Admin.findById(req.adminId);
+    if (!currentAdmin) {
+      return res.status(400).json({ error: "بيانات الامن هذا غير موجوده" });
+    }
+    if (currentAdmin.rule !== "manager") {
+      return res.status(400).json({ error: "المدير فقط من يمكنه الرفض" });
+    }
 
-     if(!mongoose.Types.ObjectId.isValid(userId)){
-      return res.status(400).json({error:"رقم المعرف هذا غير صالح"})
-     }
-
-     const currentReport = await Report.findOne({user:userId})
-     if(!currentReport){
-      return res.status(400).json({error:"هذا التقرير غير موجود"})
-     }
-     const currentAdmin = await Admin.findById(req.adminId)
-     if(!currentAdmin){
-      return res.status(400).json({error:"بيانات الامن هذا غير موجوده"})
-     }
-     if(currentAdmin.rule !== "manager"){
-      return res.status(400).json({error:"المدير فقط من يمكنه الرفض"})
-     }
-
-     if (comment) {
+    if (comment) {
       currentReport.comments[`${currentAdmin.rule}`].name = currentAdmin.name;
       currentReport.comments[`${currentAdmin.rule}`].comment = comment;
     }
 
-      currentReport.status = "done"
-      currentReport.reportStatus = "accepted_manager"
-      await currentReport.save()
-      const currentUser = await User.findById(userId)
-      if(!currentUser){
-        return res.status(400).json({error:"المستفيد هذا  غير موجود"})
+    currentReport.status = "done";
+    currentReport.reportStatus = "accepted_manager";
+    await currentReport.save();
+    const currentUser = await User.findById(userId);
+    if (!currentUser) {
+      return res.status(400).json({ error: "المستفيد هذا  غير موجود" });
+    }
+
+    const fullName = `${currentUser.firstName} ${currentUser.secondName} ${currentUser.thirdName} ${currentUser.lastName}`;
+    const ageString = calculateAge(
+      currentUser.birthDate,
+      currentUser.birthDatetype,
+    );
+
+    let normalIncome,
+      ta2Income,
+      daman,
+      mowaten = "";
+    for (let i = 0; i < currentUser.incomeSources?.length; i++) {
+      if (currentUser.incomeSources[i].sourceType == "راتب عادي") {
+        normalIncome = currentUser.incomeSources[i].sourceAmount;
       }
-  
-       const fullName = `${currentUser.firstName} ${currentUser.secondName} ${currentUser.thirdName} ${currentUser.lastName}`
-      const ageString = calculateAge(currentUser.birthDate, currentUser.birthDatetype);
-     
-       let normalIncome , ta2Income, daman , mowaten = ""
-       for(let i = 0 ; i < currentUser.incomeSources?.length ; i++){
-        if(currentUser.incomeSources[i].sourceType == "راتب عادي"){
-          normalIncome = currentUser.incomeSources[i].sourceAmount
-        }
-        if(currentUser.incomeSources[i].sourceType == "راتب تقاعدي"){
-          ta2Income = currentUser.incomeSources[i].sourceAmount
-        }
-        if(currentUser.incomeSources[i].sourceType == "ضمان اجتماعي"){
-          daman = currentUser.incomeSources[i].sourceAmount
-        }
-        if(currentUser.incomeSources[i].sourceType == "حساب مواطن"){
-          mowaten = currentUser.incomeSources[i].sourceAmount
-        }
-       }
-    
-      await fetch(
-        'https://docs.google.com/forms/u/0/d/e/1FAIpQLScZENQrc4KaduzNxyXQPV8x8V9kKCwpHSfi6RoNgQs4Q7xwGg/formResponse',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          body: new URLSearchParams({
-            'entry.1331431955': fullName,
-            'entry.397517812': currentUser.identityNumber,
-            'entry.203280853': currentUser.email,
-            'entry.542114087': currentUser.phone,
-            'entry.578281773': currentUser.gender,
-            'entry.1421137157': ageString,
-            'entry.1336825014': currentUser.healthStatus,
-            'entry.1259049428': currentUser.maritalStatus,
-            'entry.405675625': currentUser.disabilityType,
-            'entry.247957862': currentUser.nationality,
-            'entry.1206000277': currentUser.cityOfResidence,
-            'entry.193983254': currentUser.district,
-            'entry.340266036': currentUser.bankName,
-            'entry.832698271': currentUser.nationality,
-            'entry.784277999': currentUser.jobStatus,
-            'entry.1739289472': currentUser.housingType,
-            'entry.958126596': currentUser.rentAmount,
-            'entry.689294380': normalIncome,
-            'entry.1211769585': ta2Income,
-            'entry.1044641433': daman,
-            'entry.531249219': mowaten,
-          })
-        }
-      );
-      return res.status(200).json({message:"تم قبول التقرير"})
+      if (currentUser.incomeSources[i].sourceType == "راتب تقاعدي") {
+        ta2Income = currentUser.incomeSources[i].sourceAmount;
+      }
+      if (currentUser.incomeSources[i].sourceType == "ضمان اجتماعي") {
+        daman = currentUser.incomeSources[i].sourceAmount;
+      }
+      if (currentUser.incomeSources[i].sourceType == "حساب مواطن") {
+        mowaten = currentUser.incomeSources[i].sourceAmount;
+      }
+    }
 
+    await fetch(
+      "https://docs.google.com/forms/u/0/d/e/1FAIpQLScZENQrc4KaduzNxyXQPV8x8V9kKCwpHSfi6RoNgQs4Q7xwGg/formResponse",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({
+          "entry.1331431955": fullName,
+          "entry.397517812": currentUser.identityNumber,
+          "entry.203280853": currentUser.email,
+          "entry.542114087": currentUser.phone,
+          "entry.578281773": currentUser.gender,
+          "entry.1421137157": ageString,
+          "entry.1336825014": currentUser.healthStatus,
+          "entry.1259049428": currentUser.maritalStatus,
+          "entry.405675625": currentUser.disabilityType,
+          "entry.247957862": currentUser.nationality,
+          "entry.1206000277": currentUser.cityOfResidence,
+          "entry.193983254": currentUser.district,
+          "entry.340266036": currentUser.bankName,
+          "entry.832698271": currentUser.nationality,
+          "entry.784277999": currentUser.jobStatus,
+          "entry.1739289472": currentUser.housingType,
+          "entry.958126596": currentUser.rentAmount,
+          "entry.689294380": normalIncome,
+          "entry.1211769585": ta2Income,
+          "entry.1044641433": daman,
+          "entry.531249219": mowaten,
+        }),
+      },
+    );
+    return res.status(200).json({ message: "تم قبول التقرير" });
   } catch (error) {
-    console.log('error in reject report by manager')
-    console.log(error.message)
+    console.log("error in reject report by manager");
+    console.log(error.message);
   }
-}
+};
 
-
-
- export const searchForReport = async (req,res) =>{
-
+export const searchForReport = async (req, res) => {
   try {
-     const {identifier} = req.body
-     if(!identifier) {
-      return res.status(400).json({error:"برجاء قم بادخال بيانات للعثور علي التقرير "})
+    const { identifier } = req.body;
+    if (!identifier) {
+      return res
+        .status(400)
+        .json({ error: "برجاء قم بادخال بيانات للعثور علي التقرير " });
     }
-      
-      let beneficiary = await User.findOne({$or:[
-        {email:identifier},
-        {identityNumber:identifier},
-      ]})
-      if(!beneficiary){
-        return res.status(400).json({error:"لم يتم العثور علي مستفيد بالبيانات المقدمه"})
-      }
-      const beneficiaryReport = await Report.findOne({user:beneficiary?._id}).populate("user")
-      if(!beneficiaryReport){
-        return res.status(400).json({error:"المستفيد لم يقم بتسجيل تقرير"})
-      }
-      return res.status(200).json({success:true,report:beneficiaryReport})
-      
-  } catch (error) {
-    console.log(error.message)
-    console.log("error in search for report")
-  }
- }
-  
- 
- 
- export const  getFinalReports = async (req,res) =>{
 
-  try {  
-    const reports = await Report.find({status:"done"}).sort({createdAt:-1}).populate("user")
-   
-    const currentAdmin = await Admin.findById(req.adminId)
-    if(currentAdmin.rule !== "manager"){
-      return res.status(400).json({error:"المدير فقط من يمكنه مراجعه تعديل التقارير"})
+    let beneficiary = await User.findOne({
+      $or: [{ email: identifier }, { identityNumber: identifier }],
+    });
+    if (!beneficiary) {
+      return res
+        .status(400)
+        .json({ error: "لم يتم العثور علي مستفيد بالبيانات المقدمه" });
     }
- 
-     return res.status(200).json({success:true,reports})
-    
+    const beneficiaryReport = await Report.findOne({
+      user: beneficiary?._id,
+    }).populate("user");
+    if (!beneficiaryReport) {
+      return res.status(400).json({ error: "المستفيد لم يقم بتسجيل تقرير" });
+    }
+    return res.status(200).json({ success: true, report: beneficiaryReport });
   } catch (error) {
-    
+    console.log(error.message);
+    console.log("error in search for report");
   }
- }
- export const  getFinalAcceptedReports = async (req,res) =>{
+};
 
+export const getFinalReports = async (req, res) => {
   try {
-    const reports = await Report.find({reportStatus:{$in:["accepted_manager","rejected_manager"]}}).sort({createdAt:-1}).populate("user")
-   
-    const currentAdmin = await Admin.findById(req.adminId)
-  
- 
-     return res.status(200).json({success:true,reports})
-    
-  } catch (error) {
-    
-  }
- }
+    const reports = await Report.find({ status: "done" })
+      .sort({ createdAt: -1 })
+      .populate("user");
 
-
-
-  export const getProcess = async (req,res) =>{
-
-
-    try {
-      
-      const currentAdmin = await Admin.findById(req.adminId)
-      if(!currentAdmin){
-        return res.status(400).json({error:"بيانات الادمن الحالي غير موجوده"})
-      }
-      if(currentAdmin.rule !== "manager" && currentAdmin.rule !== "committee"){
-        return res.status(400).json({error:"المدير أو اللجنة فقط القادران علي رؤية سير العمليات"})
-      }
-      const reports = await Report.find({status:{$nin:["done"]}}).populate("user")
-      
-       return res.status(200).json({success:true,reports})
-    } catch (error) {
-      console.log("error in get process")
-      console.log(error.message)
+    const currentAdmin = await Admin.findById(req.adminId);
+    if (currentAdmin.rule !== "manager") {
+      return res
+        .status(400)
+        .json({ error: "المدير فقط من يمكنه مراجعه تعديل التقارير" });
     }
+
+    return res.status(200).json({ success: true, reports });
+  } catch (error) {}
+};
+export const getFinalAcceptedReports = async (req, res) => {
+  try {
+    const reports = await Report.find({
+      reportStatus: { $in: ["accepted_manager", "rejected_manager"] },
+    })
+      .sort({ createdAt: -1 })
+      .populate("user");
+
+    const currentAdmin = await Admin.findById(req.adminId);
+
+    return res.status(200).json({ success: true, reports });
+  } catch (error) {}
+};
+
+export const getProcess = async (req, res) => {
+  try {
+    const currentAdmin = await Admin.findById(req.adminId);
+    if (!currentAdmin) {
+      return res.status(400).json({ error: "بيانات الادمن الحالي غير موجوده" });
+    }
+    if (currentAdmin.rule !== "manager" && currentAdmin.rule !== "committee") {
+      return res
+        .status(400)
+        .json({ error: "المدير أو اللجنة فقط القادران علي رؤية سير العمليات" });
+    }
+    const reports = await Report.find({ status: { $nin: ["done"] } }).populate(
+      "user",
+    );
+
+    return res.status(200).json({ success: true, reports });
+  } catch (error) {
+    console.log("error in get process");
+    console.log(error.message);
   }
+};

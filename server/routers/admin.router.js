@@ -1,22 +1,44 @@
-
-
-
-import {Router} from "express"
-import { protectedAdminRoute } from "../utils/protectedRoute.js"
-import { acceptReportByCommittee, acceptReportByManager, confirmBeneficiary, currentAdminTask, decideIfBeneficiaryIsDeserve, deleteBeneficiary, deleteTemporary, editBeneficiaryData, editReportByManager, getCurrentAdmin, getCurrentReportData, getDeletedReports, getFinalAcceptedReports, getFinalReports, getManagerTasks, getProcess, loginAdmin, rejectReportByCommittee, rejectReportByManager, returnReportFromDeleted, searchForReport, singupAdmin } from "../controllers/admin.controller.js"
-import Report from "../models/Report.schema.js"
-import multer from "multer"
-import path, { dirname } from "path"
-import fs from "fs/promises"
-import { fileURLToPath } from "url"
-import { v4 as uuidv4 } from "uuid"
-const router =  Router()
+import { Router } from "express";
+import { protectedAdminRoute } from "../utils/protectedRoute.js";
+import {
+  acceptReportByCommittee,
+  acceptReportByManager,
+  confirmBeneficiary,
+  currentAdminTask,
+  decideIfBeneficiaryIsDeserve,
+  deleteBeneficiary,
+  deleteTemporary,
+  editBeneficiaryData,
+  editReportByManager,
+  getCurrentAdmin,
+  getCurrentReportData,
+  getDeletedReports,
+  getFinalAcceptedReports,
+  getFinalReports,
+  getManagerTasks,
+  getProcess,
+  loginAdmin,
+  rejectReportByCommittee,
+  rejectReportByManager,
+  returnReportFromDeleted,
+  searchForReport,
+  singupAdmin,
+  updateAdmin,
+} from "../controllers/admin.controller.js";
+import Report from "../models/Report.schema.js";
+import multer from "multer";
+import path, { dirname } from "path";
+import fs from "fs/promises";
+import { fileURLToPath } from "url";
+import { v4 as uuidv4 } from "uuid";
+const router = Router();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const baseUploadPath = process.env.DEV_MODE === "true"
-  ? path.join(__dirname, "../uploads")
-  : "/home/ubuntu/gdrive/uploads";
+const baseUploadPath =
+  process.env.DEV_MODE === "true"
+    ? path.join(__dirname, "../uploads")
+    : "/home/ubuntu/gdrive/uploads";
 
 const resolveBeneficiaryUser = async (req, res, next) => {
   try {
@@ -41,11 +63,19 @@ const adminAttachmentStorage = multer.diskStorage({
     try {
       let subFolder = attachmentFolders[file.fieldname];
       if (!subFolder) {
-        const match = file.fieldname.match(/^incomeSources\[(\d+)\]\[sourceImage\]$/);
-        subFolder = match ? path.join("incomeSources", `source-${match[1]}`) : null;
+        const match = file.fieldname.match(
+          /^incomeSources\[(\d+)\]\[sourceImage\]$/,
+        );
+        subFolder = match
+          ? path.join("incomeSources", `source-${match[1]}`)
+          : null;
       }
       if (!subFolder) return cb(new Error("حقل المرفق غير مدعوم"));
-      const destination = path.join(baseUploadPath, req.beneficiaryUserId, subFolder);
+      const destination = path.join(
+        baseUploadPath,
+        req.beneficiaryUserId,
+        subFolder,
+      );
       await fs.mkdir(destination, { recursive: true });
       cb(null, destination);
     } catch (error) {
@@ -61,8 +91,15 @@ const adminAttachmentUpload = multer({
   storage: adminAttachmentStorage,
   limits: { fileSize: 200 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    const allowed = ["image/jpeg", "image/png", "application/pdf"].includes(file.mimetype);
-    cb(allowed ? null : new Error("فقط الصور (JPG, JPEG, PNG) وملفات PDF مسموح بها"), allowed);
+    const allowed = ["image/jpeg", "image/png", "application/pdf"].includes(
+      file.mimetype,
+    );
+    cb(
+      allowed
+        ? null
+        : new Error("فقط الصور (JPG, JPEG, PNG) وملفات PDF مسموح بها"),
+      allowed,
+    );
   },
 }).fields([
   { name: "idImagePath", maxCount: 1 },
@@ -82,43 +119,45 @@ const uploadAdminAttachments = (req, res, next) => {
   });
 };
 
+router.get("/me", protectedAdminRoute, getCurrentAdmin);
+router.post("/login", loginAdmin);
+router.post("/signup", singupAdmin);
+router.patch("/updateAdmin", updateAdmin);
 
-router.get("/me",protectedAdminRoute,getCurrentAdmin)
-router.post("/login",loginAdmin)
-router.post("/signup",singupAdmin)
+// admin tasks
 
+router.get("/tasks", protectedAdminRoute, currentAdminTask);
 
+router.post("/search", protectedAdminRoute, searchForReport);
 
-// admin tasks 
+router.post("/confirm/:userId", protectedAdminRoute, confirmBeneficiary);
+router.delete("/delete/:userId", protectedAdminRoute, deleteBeneficiary);
+router.post("/trash/:userId", protectedAdminRoute, deleteTemporary);
+router.post("/back/:userId", protectedAdminRoute, returnReportFromDeleted);
+router.get("/deleted", protectedAdminRoute, getDeletedReports);
 
-router.get("/tasks",protectedAdminRoute,currentAdminTask)
+router.post(
+  "/decide/:reportId",
+  protectedAdminRoute,
+  decideIfBeneficiaryIsDeserve,
+);
+router.get("/manager", protectedAdminRoute, getManagerTasks);
 
-router.post("/search",protectedAdminRoute,searchForReport)
+router.get(
+  "/reportDetails/:reportId",
+  protectedAdminRoute,
+  getCurrentReportData,
+);
 
+router.post("/rejectc/:userId", protectedAdminRoute, rejectReportByCommittee);
+router.post("/acceptc/:userId", protectedAdminRoute, acceptReportByCommittee);
 
-router.post("/confirm/:userId",protectedAdminRoute,confirmBeneficiary)
-router.delete("/delete/:userId",protectedAdminRoute,deleteBeneficiary)
-router.post("/trash/:userId",protectedAdminRoute,deleteTemporary)
-router.post("/back/:userId",protectedAdminRoute,returnReportFromDeleted)
-router.get("/deleted",protectedAdminRoute,getDeletedReports)
-
-router.post("/decide/:reportId",protectedAdminRoute,decideIfBeneficiaryIsDeserve)
-router.get("/manager",protectedAdminRoute,getManagerTasks)
-
-router.get("/reportDetails/:reportId",protectedAdminRoute,getCurrentReportData)
- 
-
-router.post("/rejectc/:userId",protectedAdminRoute,rejectReportByCommittee)
-router.post("/acceptc/:userId",protectedAdminRoute,acceptReportByCommittee)
-
- 
-
-router.get("/manageredit/:reportId",protectedAdminRoute,editReportByManager)
-router.post("/rejectm/:userId",protectedAdminRoute,rejectReportByManager)
-router.post("/acceptm/:userId",protectedAdminRoute,acceptReportByManager)
-router.get("/final",protectedAdminRoute,getFinalReports)
-router.get("/archive",protectedAdminRoute,getFinalAcceptedReports)
-router.get("/process",protectedAdminRoute,getProcess)
+router.get("/manageredit/:reportId", protectedAdminRoute, editReportByManager);
+router.post("/rejectm/:userId", protectedAdminRoute, rejectReportByManager);
+router.post("/acceptm/:userId", protectedAdminRoute, acceptReportByManager);
+router.get("/final", protectedAdminRoute, getFinalReports);
+router.get("/archive", protectedAdminRoute, getFinalAcceptedReports);
+router.get("/process", protectedAdminRoute, getProcess);
 
 router.patch(
   "/edit/:reportId",
@@ -126,5 +165,5 @@ router.patch(
   resolveBeneficiaryUser,
   uploadAdminAttachments,
   editBeneficiaryData,
-)
-export default router
+);
+export default router;
